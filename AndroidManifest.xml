@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.lspmodule"
+    android:versionCode="1"
+    android:versionName="0.1.0">
+
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="34" />
+
+    <!-- 形态照抄 libxposed/example 的 app/src/main/AndroidManifest.xml（去掉 activity/theme/App）：
+         模块名取 label，描述取 description，二者都是普通 Android 资源属性。
+         作用域/入口/配置全部在 META-INF/xposed/，这里没有任何 Xposed 元数据声明。
+         这个 APK 没有 launcher activity，也不申请权限；只多一个 package= 供 aapt 使用。 -->
+    <application
+        android:hasCode="true"
+        android:label="@string/app_name"
+        android:description="@string/app_desc" />
+</manifest>

@@ -1,0 +1,15 @@
+# 构建产物
+build/
+dist/
+*.apk
+
+# 签名材料（CI 用 actions/cache 保存，不进仓库）
+*.jks
+*.keystore
+keystore.properties
+
+# CI 日志与失败现场
+build*.log
+build-info.txt
+build-failure.tar.gz
+failure-context.txt

@@ -1,0 +1,38 @@
+# release.yml —— 打 tag 时发布 GitHub Release
+#
+# 触发：push tag v* 或 <数字>-*。
+# 构建：workflow_call 复用 build.yml（只保留一份构建逻辑）。
+# 发布：只发正式 APK。
+name: release
+
+on:
+  push:
+    tags: ["v*", "[0-9]*-*"]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 下载本次构建的 APK
+        uses: actions/download-artifact@v7
+        with:
+          name: lsp-module-template-apk
+          path: dist
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*.apk
+          generate_release_notes: true
+          fail_on_unmatched_files: true

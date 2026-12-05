@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LSP Module Template</string>
+    <string name="app_desc">libxposed API 102 模块模板：在 com.example.targetapp 进程内 hook 一个占位方法并打印日志，可直接改名复用。</string>
+</resources>

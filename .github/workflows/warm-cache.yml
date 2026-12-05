@@ -1,0 +1,81 @@
+# warm-cache.yml —— 手动预热两个依赖缓存（platform zip + 签名密钥）
+#
+# 若等到首次构建才建立缓存，一旦构建在生成密钥之前失败，下次会重新生成密钥，
+# 已安装的旧包就必须卸载重装。所以单独提供这个手动 workflow：
+# 只准备缓存，不编译、不出包、不上传 artifact。
+#
+# 用法：Actions → warm-cache → Run workflow（在 main 上跑一次即可）。
+name: warm-cache
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  warm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: 定位 Android SDK 目录
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "SDK_DIR=$SDK" >> "$GITHUB_ENV"
+          echo "SDK_DIR=$SDK"
+
+      - name: 恢复 platform zip 缓存（key 必须与 build.yml 一致）
+        uses: actions/cache@v6
+        with:
+          path: ~/android-platform-zip
+          key: platform-34-ext7_r02-zip-v1
+
+      - name: 下载 platform zip（缓存命中则跳过）
+        env:
+          PLATFORM_ZIP: platform-34-ext7_r02.zip
+        run: |
+          set -euo pipefail
+          zip_dir="$HOME/android-platform-zip"
+          mkdir -p "$zip_dir"
+          zip="$zip_dir/$PLATFORM_ZIP"
+          if ! unzip -tq "$zip" >/dev/null 2>&1; then
+            echo "下载 $PLATFORM_ZIP"
+            curl -sSL --retry 5 --retry-delay 3 -o "$zip" "https://dl.google.com/android/repository/$PLATFORM_ZIP"
+          fi
+          unzip -t "$zip" | tail -2
+          echo PLATFORM_ZIP_READY
+
+      - name: 恢复签名密钥缓存（key 必须与 build.yml 一致）
+        uses: actions/cache@v6
+        with:
+          path: lspmodule.keystore
+          key: lspmodule-keystore-v1
+
+      - name: 生成签名密钥（已缓存则复用）
+        shell: bash
+        run: |
+          chmod +x build.sh
+          ./build.sh --keystore-only
+          ls -l lspmodule.keystore
+          keytool -list -keystore lspmodule.keystore -storepass lspmodule | head -3
+
+      - name: 汇报
+        shell: bash
+        run: |
+          {
+            echo "platform zip: $(ls -l "$HOME"/android-platform-zip/*.zip 2>&1)"
+            echo "keystore: $(ls -l lspmodule.keystore 2>&1)"
+            echo "缓存由 actions/cache 在 job 结束时写入（key 见上两步）"
+          } > warm-cache.txt
+          cat warm-cache.txt
